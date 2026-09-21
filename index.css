@@ -199,7 +199,7 @@ textarea,
    ============================================= */
 
 .maplibregl-popup-content {
-<<<<<<< HEAD
+
     background: rgba(255, 255, 255, 0.25) !important;
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
@@ -265,7 +265,7 @@ textarea,
     text-overflow: ellipsis;
     white-space: nowrap;
     color: #202124;
-=======
+
     background: rgba(255, 255, 255, 0.6) !important;
     backdrop-filter: blur(4px);
     /* optional: looks premium with a glass/blur effect */
@@ -302,7 +302,7 @@ textarea,
 
 .maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip {
     border-top-color: rgba(255, 255, 255, 0.6) !important;
->>>>>>> 42a2ecefac281330b4dd162c12b6962bc3ccae51
+
 }
 
 @media (max-width: 500px) {
