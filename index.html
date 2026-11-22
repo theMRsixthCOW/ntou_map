@@ -1,10 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <title>NTOU-3D-MAP</title>
-  <meta property="og:description" content="2026/6/25 更新 海洋大學的3D地圖啊 w(ﾟДﾟ)w ，作者不想背編號想出來的工具 輸入ID或名稱就能找到建築物，規劃路線,要找教授辦公室也行。有建議請用内建的“聯絡我們”匿名投稿（只用了json所以根本看不到是誰發的）。未來會有-逃生路綫-和-增加下雨的功能" />
+  <title>NTOU SIMULATION MAP // SEC-01-CAMPUS</title>
+  <meta property="og:description" content="NTOU 3D Campus Simulation Monitoring System" />
   <meta charset='utf-8'>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=IBM+Plex+Mono:ital,wght@0,300;0,400;0,600;1,400&display=swap" rel="stylesheet">
   <link rel='stylesheet' href='https://unpkg.com/maplibre-gl@5.19.0/dist/maplibre-gl.css' />
   <script src='https://unpkg.com/maplibre-gl@5.19.0/dist/maplibre-gl.js'></script>
   <script src="find.js"></script>
@@ -13,42 +16,73 @@
   <link rel="stylesheet" href="index.css">
 
   <style>
-      body { margin: 0; padding: 0; }
-      html, body, #map { height: 100%; }
+      body { margin: 0; padding: 0; background: #000000; }
+      html, body, #map { height: 100%; width: 100%; }
   </style>
 </head>
 <body>
-<button id="lang-toggle" onclick="toggleLanguage()" style="position: absolute; bottom: 30px; left: 10px; z-index: 1000; padding: 10px 15px; background: rgba(255,255,255,0.9); border-radius: 8px; cursor: pointer; border: 1px solid #ccc; font-weight: bold; box-shadow: 0 2px 5px rgba(0,0,0,0.2);">EN</button>
-<div id="map"></div>
-<!--            hello        這只是一個工具 因爲我很討厭記建築物編號 什麽INS 什麽OPE                                      
-                                         :+*###**#+:                                    
-                                      +@@@@@@@@@@@@@%#:                                 
-                                    #@@@@@@@%#%%%%%%%%%%*                               
-                                  :@@@%*==---------==+#%%*                              
-                                 :@@@*=-:......    ...::+%=                             
-                                 %@@*-::...          ...:+#                             
-                                :@%#-:::....        .....-*-                            
-                                .%%+::::...          ... .==                            
-                                 ##-..-==+++=:.  .-++++-. -=                            
-                                 =#-..-=+++*+=:.:=+*++=-. :.                            
-                                :-+-..=+*##=++-.:+==#*+=: . .                           
-                                --::..::-------::----::..  ::.                          
-                                .::. ......:--::::-:.. .   ..                           
-                                 .:   .:.:-=+*#--*=---..   ..                           
-                                  ..  .--------==-------.                               
-                                      .:-=*###**#*+*+-:..                               
-                                      .::::-=++===:::::.                                
-                                      .::::::::::::::..                                 
-                                     ..:::::::::::::...                                 
-                                      :===---------::..                                 
-                                        .+%%#***++=-:..                                 
-                                            -*%##*+=:::                                 
-                                  .%@@%=.     :+**+-.  .....                            
-                                -@@@@@@@@@-   #@@@@-:@@@@@@@-                           
-                          .=#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#-                          
-                     .=#@@@@@@@@@@@@@@@@@@@@:+@@@@@@@@@@@@@@@@@@@#:                      
 
--->
+<!-- CRT Overlays & Grid -->
+<div class="crt-overlay"></div>
+<div class="crt-vignette"></div>
+<div class="crt-grid-dots"></div>
+
+<!-- Decorative Corners -->
+<div class="corner-decor top-left-decor"></div>
+<div class="corner-decor top-right-decor"></div>
+<div class="corner-decor bottom-left-decor"></div>
+<div class="corner-decor bottom-right-decor"></div>
+
+<!-- Top Fixed Status Bar -->
+<div class="top-status-bar">
+    <div class="rec-group">
+        <div class="rec-dot"></div>
+        <span>● REC</span>
+    </div>
+    <div class="stat-item">
+        <span class="stat-label">TIME:</span>
+        <span class="stat-val" id="timeCode">00:00:00:00</span>
+    </div>
+    <div class="stat-item">
+        <span class="stat-label">FRM:</span>
+        <span class="stat-val" id="frameCounter">000000</span>
+    </div>
+    <div class="stat-item">
+        <span class="stat-label">RES:</span>
+        <span class="stat-val">1080×1350</span>
+    </div>
+    <div class="stat-item">
+        <span class="stat-label">GRID:</span>
+        <span class="stat-val">160×200</span>
+    </div>
+    <div class="stat-item">
+        <span class="stat-label">FPS:</span>
+        <span class="stat-val" id="fpsCounter">24.0</span>
+    </div>
+</div>
+
+<!-- Right Side Vertical Scale -->
+<div class="right-scale-container" id="rightScale"></div>
+
+<!-- Bottom Left Header Banner -->
+<div class="bottom-left-header">
+    <div class="sys-title">SIMULATION PLANT</div>
+    <div class="sys-subtitle">
+        <span>SEC-01-NTOU</span>
+        <span>//</span>
+        <span>EARTH_DATASET_V.89</span>
+        <span>//</span>
+        <span>MONITOR: ACTIVE</span>
+    </div>
+</div>
+
+<!-- Language Toggle Button -->
+<button id="lang-toggle" onclick="toggleLanguage()">EN</button>
+
+<!-- Main Map Canvas Container -->
+<div id="map"></div>
+
+<!-- Search Inputs (Floating Blue Data Boxes) -->
 <div class="search-container inputbar">
   <div id="fname-placeholder-wrapper" class="placeholder-wrapper">
     <div class="marquee-content">
@@ -62,6 +96,7 @@
   <button onclick="findBuilding()"><img src="https://icons.veryicon.com/png/o/miscellaneous/effevo/enter-12.png" alt="search"></button>
   <div id="fname-suggestions" class="suggestions-dropdown"></div>
 </div>
+
 <div class="search-container inputbar2">
   <input type="search" id="destination" autocomplete="off" placeholder="目的地（例如：圖書館或教授名字）" data-i18n="目的地（例如：圖書館或教授名字）" oninput="handleSearchInput('destination')" onfocus="handleSearchInput('destination')" onblur="setTimeout(() => hideSuggestions('destination'), 200)" onkeypress="if(event.key === 'Enter') { findRoute(); hideSuggestions('destination'); }">
   <button id="destination-clear" class="clear-btn" onclick="clearInput('destination')" style="display: none;"><img src="https://cdn-icons-png.flaticon.com/128/1617/1617543.png" alt="clear"></button>
@@ -74,10 +109,10 @@
 <input type="hidden" id="lat-destination">
 <input type="hidden" id="lng-destination">
 
+<!-- Report Icon Button -->
+<img src="report.png" alt="report_window" title="聯絡我們" class="report-window-icon" onclick="openReportWindow()">
 
-<img src="report.png" alt="report_window" title="聯絡我們" class="report-window-icon" onclick="openReportWindow() ">
-
-<!-- Report / Contact Window -->
+<!-- Report / Contact Window Modal -->
 <div id="report-window" class="report-window">
   <div id="report-window-header" class="report-window-header">
     <span class="report-window-title" data-i18n="聯絡我們">聯絡我們</span>
@@ -112,5 +147,53 @@
 
 <script src="eye_window.js"></script>
 <script src="Weather.js"></script>
+
+<script>
+// Right Scale Ruler Generation
+(function initRightScale() {
+    const scaleEl = document.getElementById('rightScale');
+    if (!scaleEl) return;
+    let html = '';
+    for (let val = 170; val >= 0; val -= 10) {
+        const isMajor = (val % 20 === 0);
+        const strVal = String(val).padStart(3, '0');
+        html += `<div class="scale-mark ${isMajor ? 'major' : ''}"><span>${strVal}</span></div>`;
+    }
+    scaleEl.innerHTML = html;
+})();
+
+// HUD Simulation Timer & FPS Loop
+let hudFrameCount = 0;
+let hudStartTime = Date.now();
+let hudLastFpsUpdate = Date.now();
+
+function updateHud(now) {
+    hudFrameCount++;
+    const elapsedSec = (Date.now() - hudStartTime) / 1000;
+    
+    // Timecode format HH:MM:SS:FF
+    const hrs = String(Math.floor(elapsedSec / 3600)).padStart(2, '0');
+    const mins = String(Math.floor((elapsedSec % 3600) / 60)).padStart(2, '0');
+    const secs = String(Math.floor(elapsedSec % 60)).padStart(2, '0');
+    const frames = String(hudFrameCount % 24).padStart(2, '0');
+    
+    const timeElem = document.getElementById('timeCode');
+    if (timeElem) timeElem.innerText = `${hrs}:${mins}:${secs}:${frames}`;
+    
+    const frameElem = document.getElementById('frameCounter');
+    if (frameElem) frameElem.innerText = String(hudFrameCount).padStart(6, '0');
+    
+    if (Date.now() - hudLastFpsUpdate > 400) {
+        const simFps = (22.5 + Math.sin(elapsedSec * 2) * 1.8 + Math.random() * 0.4).toFixed(1);
+        const fpsElem = document.getElementById('fpsCounter');
+        if (fpsElem) fpsElem.innerText = simFps;
+        hudLastFpsUpdate = Date.now();
+    }
+    
+    requestAnimationFrame(updateHud);
+}
+requestAnimationFrame(updateHud);
+</script>
+
 </body>
 </html>

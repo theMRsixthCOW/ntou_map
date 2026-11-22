@@ -418,7 +418,7 @@ async function findBuilding(updateUrl = true) {
                 map.fitBounds(bounds, { padding: 50 });
             }
             
-            highlightBuildingAt(match.lon, match.lat, '#ffad33ff'); // Highlight only the primary start building in Orange
+            highlightBuildingAt(match.lon, match.lat, '#00f0ff'); // Highlight start building in Cyan glow
             
             const startLabel = window.currentLang === 'en' ? 'Start' : '起始地 (Start)';
             new maplibregl.Popup()
@@ -483,7 +483,7 @@ async function findRoute() {
 
         if (typeof map !== 'undefined') {
             clearHighlightedBuildings();
-            highlightBuildingAt(match.lon, match.lat, '#ffad33ff'); // Highlight only the primary destination building in Orange
+            highlightBuildingAt(match.lon, match.lat, '#00f0ff'); // Highlight destination building in Cyan
             
             // Show destination popup for the primary match only
             const destLabel = window.currentLang === 'en' ? 'Destination' : '目的地 (Destination)';
@@ -501,7 +501,7 @@ async function findRoute() {
                     const startMatches = await findSimilarBuilding(fnameQuery);
                     if (startMatches && startMatches.length > 0) {
                         const startMatch = startMatches[0];
-                        highlightBuildingAt(startMatch.lon, startMatch.lat, '#ffad33ff'); // Highlight only the primary start building in Orange
+                        highlightBuildingAt(startMatch.lon, startMatch.lat, '#00ff9d'); // Highlight start building in Lime
                         
                         const startLabel = window.currentLang === 'en' ? 'Start' : '起始地 (Start)';
                         new maplibregl.Popup()
@@ -811,7 +811,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const minZoomLimit = isMobile ? 16.0 : 0;
 
     map = new maplibregl.Map({
-        style: `https://tiles.openfreemap.org/styles/bright`,
+        style: `https://tiles.openfreemap.org/styles/dark`,
         center: [121.77559, 25.14939],               // Fixed: [lng, lat]
         zoom: 17,
         minZoom: minZoomLimit,
@@ -825,15 +825,15 @@ document.addEventListener('DOMContentLoaded', () => {
     map.on('load', () => {
         map.addLayer({
             'id': '3d-buildings',
-            'source': 'openmaptiles', // OpenFreeMap uses 'openmaptiles' as the source ID in their 'bright' style
+            'source': 'openmaptiles', // OpenFreeMap uses 'openmaptiles' as the source ID
             'source-layer': 'building',
             'type': 'fill-extrusion',
             'minzoom': 15,
             'paint': {
-                'fill-extrusion-color': '#aaa',
+                'fill-extrusion-color': '#083244',
                 'fill-extrusion-height': ['get', 'render_height'],
                 'fill-extrusion-base': ['get', 'render_min_height'],
-                'fill-extrusion-opacity': 0.6
+                'fill-extrusion-opacity': 0.85
             }
         });
 
@@ -876,7 +876,7 @@ async function getRoute(points) {
                 id: 'route-line',
                 type: 'line',
                 source: 'route',
-                paint: { 'line-color': '#3887be', 'line-width': 9 }
+                paint: { 'line-color': '#00f0ff', 'line-width': 7 }
             });
             map.addLayer({
                 id: 'route-distance',
@@ -888,8 +888,8 @@ async function getRoute(points) {
                     'text-size': 14
                 },
                 paint: {
-                    'text-color': '#000',
-                    'text-halo-color': '#fff',
+                    'text-color': '#00ff9d',
+                    'text-halo-color': '#001a2c',
                     'text-halo-width': 3
                 }
             });
