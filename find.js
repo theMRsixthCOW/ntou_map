@@ -6,11 +6,21 @@ let currentSuggestions = [];
 async function getBuildings() {
     if (!buildingsData) {
         try {
-            const res = await fetch('data.json');
-            buildingsData = await res.json();
-        } catch (e) {
-            console.error("Error loading buildings data:", e);
-            buildingsData = [];
+            // 1. Try to fetch and decrypt encrypted data container
+            if (typeof DecryptHelper !== 'undefined') {
+                buildingsData = await DecryptHelper.fetchAndDecryptJSON('data.json.enc');
+            } else {
+                throw new Error("DecryptHelper not available");
+            }
+        } catch (encErr) {
+            // 2. Fallback to unencrypted data.json if available (e.g. during local editing)
+            try {
+                const res = await fetch('data.json');
+                buildingsData = await res.json();
+            } catch (e) {
+                console.error("Error loading buildings data:", e);
+                buildingsData = [];
+            }
         }
     }
     return buildingsData;
@@ -19,11 +29,21 @@ async function getBuildings() {
 async function getProfessors() {
     if (!professorsData) {
         try {
-            const res = await fetch('professors.json');
-            professorsData = await res.json();
-        } catch (e) {
-            console.error("Error loading professors data:", e);
-            professorsData = [];
+            // 1. Try to fetch and decrypt encrypted data container
+            if (typeof DecryptHelper !== 'undefined') {
+                professorsData = await DecryptHelper.fetchAndDecryptJSON('professors.json.enc');
+            } else {
+                throw new Error("DecryptHelper not available");
+            }
+        } catch (encErr) {
+            // 2. Fallback to unencrypted professors.json if available
+            try {
+                const res = await fetch('professors.json');
+                professorsData = await res.json();
+            } catch (e) {
+                console.error("Error loading professors data:", e);
+                professorsData = [];
+            }
         }
     }
     return professorsData;

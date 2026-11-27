@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIMULATION PLANT // SYSTEM MONITOR SEC-01-A02</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=IBM+Plex+Mono:ital,wght@0,300;0,400;0,600;1,400&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #000000;
+            --grid-dot-color: #0a2a2a;
+            --cyan-glow: #00f0ff;
+            --magenta-glow: #c000ff;
+            --lime-glow: #00ff9d;
+            --blue-box-bg: rgba(2, 16, 38, 0.85);
+            --blue-box-border: #0088cc;
+            --text-dim: #0088aa;
+            --text-bright: #e0ffff;
+            --rec-red: #ff2a2a;
+            --font-main: 'Share Tech Mono', 'IBM Plex Mono', 'Courier New', monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            background-color: var(--bg-color);
+            overflow: hidden;
+            font-family: var(--font-main);
+            color: var(--text-bright);
+        }
+
+        /* Outer Container forced aspect ratio / responsive viewport */
+        .simulation-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #000;
+        }
+
+        /* Screen Wrapper */
+        .screen-wrapper {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            max-width: 1080px;
+            max-height: 1350px;
+            aspect-ratio: 1080 / 1350;
+            background-color: #000000;
+            box-shadow: 0 0 50px rgba(0, 240, 255, 0.08);
+            overflow: hidden;
+        }
+
+        /* Main Render Canvas */
+        canvas#simCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        /* CRT Overlay & Scanlines */
+        .crt-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+            background: 
+                linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%),
+                linear-gradient(90deg, rgba(255, 0, 0, 0.02), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.02));
+            background-size: 100% 3px, 6px 100%;
+        }
+
+        .crt-vignette {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 11;
+            box-shadow: inset 0 0 100px rgba(0, 0, 0, 0.85);
+        }
+
+        /* UI Overlays */
+        .ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 5;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        /* Top Status Bar */
+        .top-bar {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            font-size: 13px;
+            letter-spacing: 1px;
+            color: var(--text-dim);
+            background: rgba(0, 0, 0, 0.6);
+            padding: 6px 12px;
+            border: 1px solid rgba(0, 240, 255, 0.15);
+            border-left: 3px solid var(--cyan-glow);
+            width: fit-content;
+            backdrop-filter: blur(4px);
+        }
+
+        .rec-group {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--rec-red);
+            font-weight: bold;
+        }
+
+        .rec-dot {
+            width: 9px;
+            height: 9px;
+            background-color: var(--rec-red);
+            border-radius: 50%;
+            box-shadow: 0 0 8px var(--rec-red);
+            animation: pulse-rec 1.2s infinite ease-in-out;
+        }
+
+        @keyframes pulse-rec {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.3; transform: scale(0.85); }
+        }
+
+        .stat-item {
+            display: flex;
+            gap: 6px;
+        }
+
+        .stat-label {
+            color: #005577;
+        }
+
+        .stat-val {
+            color: var(--cyan-glow);
+        }
+
+        /* Bottom Left Header */
+        .bottom-left-header {
+            position: absolute;
+            bottom: 24px;
+            left: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            background: rgba(0, 0, 0, 0.65);
+            padding: 10px 16px;
+            border-left: 3px solid var(--lime-glow);
+            border-top: 1px solid rgba(0, 255, 157, 0.2);
+            backdrop-filter: blur(4px);
+        }
+
+        .sys-title {
+            font-size: 22px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            color: #ffffff;
+            text-shadow: 0 0 10px rgba(0, 240, 255, 0.5);
+        }
+
+        .sys-subtitle {
+            font-size: 11px;
+            letter-spacing: 1.5px;
+            color: var(--lime-glow);
+            display: flex;
+            gap: 12px;
+        }
+
+        /* Right Side Scale */
+        .right-scale-container {
+            position: absolute;
+            top: 60px;
+            right: 20px;
+            bottom: 60px;
+            width: 50px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: flex-end;
+            font-size: 10px;
+            color: #006688;
+            pointer-events: none;
+        }
+
+        .scale-mark {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            height: 10px;
+        }
+
+        .scale-mark::after {
+            content: '';
+            width: 8px;
+            height: 1px;
+            background-color: #005577;
+        }
+
+        .scale-mark.major::after {
+            width: 14px;
+            background-color: var(--cyan-glow);
+            box-shadow: 0 0 4px var(--cyan-glow);
+        }
+
+        .scale-mark.major {
+            color: var(--cyan-glow);
+            font-weight: bold;
+        }
+
+        /* Corner Decorative Elements */
+        .corner-decor {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            border: 2px solid var(--text-dim);
+            pointer-events: none;
+        }
+        .top-left-decor { top: 10px; left: 10px; border-right: none; border-bottom: none; }
+        .top-right-decor { top: 10px; right: 10px; border-left: none; border-bottom: none; }
+        .bottom-left-decor { bottom: 10px; left: 10px; border-right: none; border-top: none; }
+        .bottom-right-decor { bottom: 10px; right: 10px; border-left: none; border-top: none; }
+
+    </style>
+</head>
+<body>
+
+<div class="simulation-container">
+    <div class="screen-wrapper">
+        <!-- Main Graphic Canvas -->
+        <canvas id="simCanvas"></canvas>
+
+        <!-- CRT Aesthetics -->
+        <div class="crt-overlay"></div>
+        <div class="crt-vignette"></div>
+
+        <!-- Decorative Corners -->
+        <div class="corner-decor top-left-decor"></div>
+        <div class="corner-decor top-right-decor"></div>
+        <div class="corner-decor bottom-left-decor"></div>
+        <div class="corner-decor bottom-right-decor"></div>
+
+        <!-- UI Overlay Layer -->
+        <div class="ui-layer">
+            <!-- Top Status Bar -->
+            <div class="top-bar">
+                <div class="rec-group">
+                    <div class="rec-dot"></div>
+                    <span>● REC</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">TIME:</span>
+                    <span class="stat-val" id="timeCode">00:00:00:00</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">FRM:</span>
+                    <span class="stat-val" id="frameCounter">000000</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">RES:</span>
+                    <span class="stat-val">1080×1350</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">GRID:</span>
+                    <span class="stat-val">160×200</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">FPS:</span>
+                    <span class="stat-val" id="fpsCounter">24.0</span>
+                </div>
+            </div>
+
+            <!-- Vertical Scale Right -->
+            <div class="right-scale-container" id="rightScale">
+                <!-- Dynamically generated scale marks -->
+            </div>
+
+            <!-- Bottom Left Info -->
+            <div class="bottom-left-header">
+                <div class="sys-title">SIMULATION PLANT</div>
+                <div class="sys-subtitle">
+                    <span>SEC-01-A02</span>
+                    <span>//</span>
+                    <span>EARTH_DATASET_V.89</span>
+                    <span>//</span>
+                    <span>MONITOR: ACTIVE</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+/**
+ * RETRO-FUTURISTIC "SIMULATION PLANT" TECHNICAL UI
+ * Self-contained HTML5 Canvas + JS Animation Engine
+ */
+
+// Canvas & Context Setup
+const canvas = document.getElementById('simCanvas');
+const ctx = canvas.getContext('2d');
+
+const timeCodeElem = document.getElementById('timeCode');
+const frameCounterElem = document.getElementById('frameCounter');
+const fpsCounterElem = document.getElementById('fpsCounter');
+const rightScaleElem = document.getElementById('rightScale');
+
+// Target internal viewport resolution (1080 x 1350)
+const V_WIDTH = 1080;
+const V_HEIGHT = 1350;
+
+// High DPI Scaling setup
+function resizeCanvas() {
+    canvas.width = V_WIDTH;
+    canvas.height = V_HEIGHT;
+}
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+
+// Build Right Side Scale UI
+(function initRightScale() {
+    let html = '';
+    for (let val = 170; val >= 0; val -= 10) {
+        const isMajor = (val % 20 === 0);
+        const strVal = String(val).padStart(3, '0');
+        html += `<div class="scale-mark ${isMajor ? 'major' : ''}"><span>${strVal}</span></div>`;
+    }
+    rightScaleElem.innerHTML = html;
+})();
+
+// Global Simulation Variables
+let frameCount = 0;
+let startTime = Date.now();
+let lastFpsUpdate = Date.now();
+
+// Grid configuration
+const GRID_SPACING = 24;
+const DOT_SIZE = 1.2;
+
+// -------------------------------------------------------------
+// PLANT ARCHITECTURE DATA MODEL
+// Procedurally structured stem and organic geometric branching system
+// -------------------------------------------------------------
+
+class PlantSystem {
+    constructor() {
+        this.baseX = V_WIDTH / 2;
+        this.baseY = V_HEIGHT * 0.96;
+        this.branches = [];
+        this.dataBoxes = [];
+        this.subNodes = [];
+        this.crossLines = [];
+        this.pulses = [];
+        
+        this.initStructure();
+    }
+
+    initStructure() {
+        // Stem Root base
+        const root = { x: this.baseX, y: this.baseY };
+        const stemTop = { x: this.baseX, y: V_HEIGHT * 0.72 };
+        
+        // Define Primary Branches
+        // Color themes: cyan (#00f0ff), magenta (#c000ff), lime (#00ff9d)
+        
+        // Branch 1: Center-Left main column -> branches out left and up
+        const b1_1 = { x: V_WIDTH * 0.38, y: V_HEIGHT * 0.58, color: '#00f0ff' };
+        const b1_2 = { x: V_WIDTH * 0.25, y: V_HEIGHT * 0.42, color: '#00f0ff' };
+        const b1_3 = { x: V_WIDTH * 0.18, y: V_HEIGHT * 0.25, color: '#00ff9d' };
+        const b1_4 = { x: V_WIDTH * 0.32, y: V_HEIGHT * 0.22, color: '#00f0ff' };
+
+        // Branch 2: Center-Right main column -> branches out right and up
+        const b2_1 = { x: V_WIDTH * 0.62, y: V_HEIGHT * 0.58, color: '#00ff9d' };
+        const b2_2 = { x: V_WIDTH * 0.76, y: V_HEIGHT * 0.44, color: '#c000ff' };
+        const b2_3 = { x: V_WIDTH * 0.84, y: V_HEIGHT * 0.28, color: '#00f0ff' };
+        const b2_4 = { x: V_WIDTH * 0.68, y: V_HEIGHT * 0.20, color: '#00ff9d' };
+
+        // Branch 3: Central Apex rising column
+        const b3_1 = { x: V_WIDTH * 0.50, y: V_HEIGHT * 0.48, color: '#00f0ff' };
+        const b3_2 = { x: V_WIDTH * 0.46, y: V_HEIGHT * 0.30, color: '#c000ff' };
+        const b3_3 = { x: V_WIDTH * 0.54, y: V_HEIGHT * 0.16, color: '#00ff9d' };
+
+        // Sub-twigs & extensions
+        const ext1 = { x: V_WIDTH * 0.12, y: V_HEIGHT * 0.36, color: '#c000ff' };
+        const ext2 = { x: V_WIDTH * 0.88, y: V_HEIGHT * 0.48, color: '#00f0ff' };
+        const ext3 = { x: V_WIDTH * 0.40, y: V_HEIGHT * 0.12, color: '#00f0ff' };
+        const ext4 = { x: V_WIDTH * 0.60, y: V_HEIGHT * 0.10, color: '#c000ff' };
+
+        this.branches = [
+            // Stem
+            { p1: root, p2: stemTop, width: 8, color: '#00f0ff' },
+            
+            // Left main split
+            { p1: stemTop, p2: b1_1, width: 5, color: '#00f0ff' },
+            { p1: b1_1, p2: b1_2, width: 3.5, color: '#00f0ff' },
+            { p1: b1_2, p2: b1_3, width: 2.5, color: '#00ff9d' },
+            { p1: b1_2, p2: b1_4, width: 2, color: '#00f0ff' },
+            { p1: b1_1, p2: ext1, width: 1.8, color: '#c000ff' },
+
+            // Right main split
+            { p1: stemTop, p2: b2_1, width: 5, color: '#00ff9d' },
+            { p1: b2_1, p2: b2_2, width: 3.5, color: '#c000ff' },
+            { p1: b2_2, p2: b2_3, width: 2.5, color: '#00f0ff' },
+            { p1: b2_2, p2: b2_4, width: 2, color: '#00ff9d' },
+            { p1: b2_1, p2: ext2, width: 1.8, color: '#00f0ff' },
+
+            // Center apex split
+            { p1: stemTop, p2: b3_1, width: 4, color: '#00f0ff' },
+            { p1: b3_1, p2: b3_2, width: 3, color: '#c000ff' },
+            { p1: b3_2, p2: b3_3, width: 2.2, color: '#00ff9d' },
+            { p1: b3_2, p2: ext3, width: 1.5, color: '#00f0ff' },
+            { p1: b3_3, p2: ext4, width: 1.5, color: '#c000ff' }
+        ];
+
+        // FLOATING BLUE DATA BOXES Attached to key junctions
+        this.dataBoxes = [
+            { id: 'B01', x: V_WIDTH * 0.22, y: V_HEIGHT * 0.52, val: 52.93, baseVal: 52.93, range: 4.0, rate: 0.08, label: 'SYS_TENSION' },
+            { id: 'B02', x: V_WIDTH * 0.72, y: V_HEIGHT * 0.54, val: 110.97, baseVal: 110.97, range: 8.0, rate: 0.05, label: 'FLUX_RATE' },
+            { id: 'B03', x: V_WIDTH * 0.14, y: V_HEIGHT * 0.28, val: 100.105, baseVal: 100.105, range: 0.5, rate: 0.12, label: 'ROOT_DENSITY' },
+            { id: 'B04', x: V_WIDTH * 0.78, y: V_HEIGHT * 0.32, val: 47.87, baseVal: 47.87, range: 5.0, rate: 0.07, label: 'OSMO_PRESS' },
+            { id: 'B05', x: V_WIDTH * 0.44, y: V_HEIGHT * 0.38, val: 89.41, baseVal: 89.41, range: 3.5, rate: 0.09, label: 'NEURAL_GAIN' },
+            { id: 'B06', x: V_WIDTH * 0.30, y: V_HEIGHT * 0.18, val: 214.05, baseVal: 214.05, range: 12.0, rate: 0.04, label: 'SYNAPSE_FREQ' },
+            { id: 'B07', x: V_WIDTH * 0.62, y: V_HEIGHT * 0.16, val: 68.19, baseVal: 68.19, range: 2.8, rate: 0.11, label: 'BIO_CURRENT' }
+        ];
+
+        // SMALL NODES with IDs like "10 01", "10 02" & Coordinates
+        this.subNodes = [
+            { id: '10 01', x: b1_1.x - 30, y: b1_1.y + 10, coord: 'X052 Y087' },
+            { id: '10 02', x: b1_2.x + 20, y: b1_2.y - 15, coord: 'X040 Y058' },
+            { id: '10 03', x: b2_1.x + 30, y: b2_1.y + 20, coord: 'X128 Y310' },
+            { id: '10 04', x: b2_2.x - 25, y: b2_2.y - 10, coord: 'X094 Y182' },
+            { id: '10 05', x: b3_1.x - 40, y: b3_1.y - 20, coord: 'X077 Y104' },
+            { id: '10 06', x: b3_2.x + 30, y: b3_2.y - 10, coord: 'X063 Y219' },
+            { id: '10 07', x: ext1.x + 15, y: ext1.y - 25, coord: 'X019 Y402' },
+            { id: '10 08', x: ext2.x - 20, y: ext2.y + 15, coord: 'X188 Y091' }
+        ];
+
+        // CROSS-CONNECTING AUXILIARY LINES with Floating Numbers (e.g. 47, 28, 68, 45)
+        this.crossLines = [
+            { p1: { x: b1_1.x, y: b1_1.y }, p2: { x: b3_1.x, y: b3_1.y }, num: 47, pulseOffset: 0 },
+            { p1: { x: b3_1.x, y: b3_1.y }, p2: { x: b2_1.x, y: b2_1.y }, num: 28, pulseOffset: 1.5 },
+            { p1: { x: b1_2.x, y: b1_2.y }, p2: { x: b3_2.x, y: b3_2.y }, num: 68, pulseOffset: 3.0 },
+            { p1: { x: b3_2.x, y: b3_2.y }, p2: { x: b2_2.x, y: b2_2.y }, num: 45, pulseOffset: 4.2 },
+            { p1: { x: b1_3.x, y: b1_3.y }, p2: { x: b1_4.x, y: b1_4.y }, num: 92, pulseOffset: 2.1 },
+            { p1: { x: b2_4.x, y: b2_4.y }, p2: { x: b2_3.x, y: b2_3.y }, num: 14, pulseOffset: 0.8 }
+        ];
+
+        // Initialize energy pulse particles along branches
+        for (let i = 0; i < 15; i++) {
+            this.spawnPulse();
+        }
+    }
+
+    spawnPulse() {
+        const branchIdx = Math.floor(Math.random() * this.branches.length);
+        const branch = this.branches[branchIdx];
+        this.pulses.push({
+            branch: branch,
+            progress: Math.random(),
+            speed: 0.003 + Math.random() * 0.006,
+            size: 2 + Math.random() * 2.5,
+            color: branch.color
+        });
+    }
+
+    update(timeSec) {
+        // Update floating data box numbers with subtle realistic micro-fluctuations
+        this.dataBoxes.forEach(box => {
+            const jitter = (Math.random() - 0.5) * 0.08;
+            box.val = box.baseVal + Math.sin(timeSec * box.rate * 8) * box.range + jitter;
+        });
+
+        // Update pulses along lines
+        this.pulses.forEach(p => {
+            p.progress += p.speed;
+            if (p.progress > 1) {
+                p.progress = 0;
+                p.branch = this.branches[Math.floor(Math.random() * this.branches.length)];
+                p.color = p.branch.color;
+            }
+        });
+    }
+
+    draw(ctx, timeSec) {
+        // 1. Draw CRT Background Grid (Teal/Cyan Dots)
+        this.drawBackgroundGrid(ctx);
+
+        // 2. Draw Cross Connecting Synapse Lines & Floating Badges
+        this.drawCrossLines(ctx, timeSec);
+
+        // 3. Draw Main Plant Branch Hierarchy (Glowing Lines)
+        this.drawBranches(ctx, timeSec);
+
+        // 4. Draw Traveling Energy Pulses
+        this.drawPulses(ctx);
+
+        // 5. Draw Diamond/Square Connection Junction Points
+        this.drawJunctionPoints(ctx, timeSec);
+
+        // 6. Draw Secondary ID Nodes ("10 01" + Coordinates)
+        this.drawSubNodes(ctx);
+
+        // 7. Draw Floating Blue Data Boxes with fluctuating metrics
+        this.drawDataBoxes(ctx, timeSec);
+    }
+
+    drawBackgroundGrid(ctx) {
+        ctx.fillStyle = '#0a2a2a';
+        for (let x = GRID_SPACING; x < V_WIDTH; x += GRID_SPACING) {
+            for (let y = GRID_SPACING; y < V_HEIGHT; y += GRID_SPACING) {
+                // Subtle pulse effect near center stem
+                const distToStem = Math.abs(x - V_WIDTH / 2);
+                const alphaFactor = Math.max(0.4, 1 - distToStem / 600);
+                
+                ctx.globalAlpha = alphaFactor;
+                ctx.beginPath();
+                ctx.arc(x, y, DOT_SIZE, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+        ctx.globalAlpha = 1.0;
+    }
+
+    drawBranches(ctx, timeSec) {
+        this.branches.forEach((b, index) => {
+            // Subtle organic sway wave
+            const waveX1 = Math.sin(timeSec * 1.5 + b.p1.y * 0.01) * 2;
+            const waveY1 = Math.cos(timeSec * 1.2 + b.p1.x * 0.01) * 1.5;
+            const waveX2 = Math.sin(timeSec * 1.5 + b.p2.y * 0.01) * 3;
+            const waveY2 = Math.cos(timeSec * 1.2 + b.p2.x * 0.01) * 2;
+
+            const p1x = b.p1.x + (index === 0 ? 0 : waveX1);
+            const p1y = b.p1.y + (index === 0 ? 0 : waveY1);
+            const p2x = b.p2.x + waveX2;
+            const p2y = b.p2.y + waveY2;
+
+            // Outer Glow Layer
+            ctx.save();
+            ctx.strokeStyle = b.color;
+            ctx.lineWidth = b.width * 2.2;
+            ctx.globalAlpha = 0.25;
+            ctx.shadowColor = b.color;
+            ctx.shadowBlur = 12;
+            ctx.beginPath();
+            ctx.moveTo(p1x, p1y);
+            ctx.lineTo(p2x, p2y);
+            ctx.stroke();
+            ctx.restore();
+
+            // Core Bright Line Layer
+            ctx.save();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = Math.max(1, b.width * 0.6);
+            ctx.beginPath();
+            ctx.moveTo(p1x, p1y);
+            ctx.lineTo(p2x, p2y);
+            ctx.stroke();
+
+            ctx.strokeStyle = b.color;
+            ctx.lineWidth = b.width;
+            ctx.globalAlpha = 0.85;
+            ctx.beginPath();
+            ctx.moveTo(p1x, p1y);
+            ctx.lineTo(p2x, p2y);
+            ctx.stroke();
+            ctx.restore();
+        });
+    }
+
+    drawCrossLines(ctx, timeSec) {
+        this.crossLines.forEach(cl => {
+            const alphaPulse = 0.3 + 0.35 * Math.sin(timeSec * 3 + cl.pulseOffset);
+            
+            ctx.save();
+            ctx.strokeStyle = 'rgba(0, 240, 255, ' + alphaPulse + ')';
+            ctx.lineWidth = 1;
+            ctx.setLineDash([4, 4]);
+
+            ctx.beginPath();
+            ctx.moveTo(cl.p1.x, cl.p1.y);
+            ctx.lineTo(cl.p2.x, cl.p2.y);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Midpoint numerical badge (e.g., 47, 28, 68)
+            const midX = (cl.p1.x + cl.p2.x) / 2;
+            const midY = (cl.p1.y + cl.p2.y) / 2;
+
+            // Small diamond badge
+            ctx.fillStyle = '#021026';
+            ctx.strokeStyle = '#00f0ff';
+            ctx.lineWidth = 1;
+            
+            ctx.beginPath();
+            ctx.moveTo(midX, midY - 10);
+            ctx.lineTo(midX + 12, midY);
+            ctx.lineTo(midX, midY + 10);
+            ctx.lineTo(midX - 12, midY);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Number text inside diamond badge
+            ctx.font = '10px "Share Tech Mono", monospace';
+            ctx.fillStyle = '#ffffff';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(cl.num, midX, midY + 1);
+            ctx.restore();
+        });
+    }
+
+    drawPulses(ctx) {
+        this.pulses.forEach(p => {
+            const x = p.branch.p1.x + (p.branch.p2.x - p.branch.p1.x) * p.progress;
+            const y = p.branch.p1.y + (p.branch.p2.y - p.branch.p1.y) * p.progress;
+
+            ctx.save();
+            ctx.fillStyle = '#ffffff';
+            ctx.shadowColor = p.color;
+            ctx.shadowBlur = 10;
+            ctx.beginPath();
+            ctx.arc(x, y, p.size, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        });
+    }
+
+    drawJunctionPoints(ctx, timeSec) {
+        // Collect unique junction coordinates
+        const junctions = [
+            { x: V_WIDTH * 0.38, y: V_HEIGHT * 0.58 },
+            { x: V_WIDTH * 0.25, y: V_HEIGHT * 0.42 },
+            { x: V_WIDTH * 0.62, y: V_HEIGHT * 0.58 },
+            { x: V_WIDTH * 0.76, y: V_HEIGHT * 0.44 },
+            { x: V_WIDTH * 0.50, y: V_HEIGHT * 0.48 },
+            { x: V_WIDTH * 0.46, y: V_HEIGHT * 0.30 }
+        ];
+
+        junctions.forEach((j, i) => {
+            const size = 6 + Math.sin(timeSec * 4 + i) * 1.5;
+            ctx.save();
+            ctx.strokeStyle = '#00f0ff';
+            ctx.fillStyle = '#000000';
+            ctx.lineWidth = 1.5;
+
+            // Square/diamond wireframe
+            ctx.beginPath();
+            ctx.rect(j.x - size/2, j.y - size/2, size, size);
+            ctx.fill();
+            ctx.stroke();
+
+            // Inner glowing dot
+            ctx.fillStyle = '#00ff9d';
+            ctx.beginPath();
+            ctx.arc(j.x, j.y, 2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        });
+    }
+
+    drawSubNodes(ctx) {
+        this.subNodes.forEach(node => {
+            ctx.save();
+            // Small crosshair dot
+            ctx.fillStyle = '#00ff9d';
+            ctx.beginPath();
+            ctx.arc(node.x, node.y, 2.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Text Label "10 01"
+            ctx.font = '11px "Share Tech Mono", monospace';
+            ctx.fillStyle = '#00f0ff';
+            ctx.textAlign = 'left';
+            ctx.fillText(node.id, node.x + 8, node.y - 2);
+
+            // Coordinate label "X052 Y087"
+            ctx.font = '9px "Share Tech Mono", monospace';
+            ctx.fillStyle = '#007799';
+            ctx.fillText(node.coord, node.x + 8, node.y + 9);
+            ctx.restore();
+        });
+    }
+
+    drawDataBoxes(ctx, timeSec) {
+        this.dataBoxes.forEach((box, i) => {
+            const w = 118;
+            const h = 54;
+            const x = box.x - w / 2;
+            const y = box.y - h / 2;
+
+            ctx.save();
+            
+            // Box Shadow / Outer Glow
+            ctx.shadowColor = 'rgba(0, 150, 255, 0.4)';
+            ctx.shadowBlur = 10;
+
+            // Box Background (Translucent Dark Blue)
+            ctx.fillStyle = 'rgba(2, 16, 38, 0.88)';
+            ctx.fillRect(x, y, w, h);
+
+            // Box Border (Bright Cyan / Steel Blue)
+            ctx.strokeStyle = '#0088cc';
+            ctx.lineWidth = 1.2;
+            ctx.strokeRect(x, y, w, h);
+
+            // Corner Accents
+            ctx.strokeStyle = '#00f0ff';
+            ctx.lineWidth = 2;
+            const cLen = 6;
+            // Top-left
+            ctx.beginPath(); ctx.moveTo(x, y + cLen); ctx.lineTo(x, y); ctx.lineTo(x + cLen, y); ctx.stroke();
+            // Top-right
+            ctx.beginPath(); ctx.moveTo(x + w - cLen, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w, y + cLen); ctx.stroke();
+            // Bottom-left
+            ctx.beginPath(); ctx.moveTo(x, y + h - cLen); ctx.lineTo(x, y + h); ctx.lineTo(x + cLen, y + h); ctx.stroke();
+            // Bottom-right
+            ctx.beginPath(); ctx.moveTo(x + w - cLen, y + h); ctx.lineTo(x + w, y + h); ctx.lineTo(x + w, y + h - cLen); ctx.stroke();
+
+            // Header Box Title (B01, B02...)
+            ctx.shadowBlur = 0;
+            ctx.font = 'bold 12px "Share Tech Mono", monospace';
+            ctx.fillStyle = '#00f0ff';
+            ctx.textAlign = 'left';
+            ctx.fillText(box.id, x + 8, y + 16);
+
+            // Label Sub-text
+            ctx.font = '8px "Share Tech Mono", monospace';
+            ctx.fillStyle = '#006688';
+            ctx.fillText(box.label, x + 36, y + 15);
+
+            // Fluctuating Numerical Value (e.g. 52.93, 110.97)
+            const valStr = box.val.toFixed(2);
+            ctx.font = 'bold 16px "Share Tech Mono", monospace';
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(valStr, x + 8, y + 36);
+
+            // Mini Activity Sparkline / Indicator bar inside box
+            const barW = 30;
+            const barH = 4;
+            const barX = x + w - barW - 8;
+            const barY = y + 30;
+
+            ctx.fillStyle = '#002233';
+            ctx.fillRect(barX, barY, barW, barH);
+
+            const fillW = Math.min(barW, Math.max(4, (box.val / 250) * barW));
+            ctx.fillStyle = (i % 2 === 0) ? '#00ff9d' : '#00f0ff';
+            ctx.fillRect(barX, barY, fillW, barH);
+
+            // Small connecting lead line from box to plant structure
+            ctx.strokeStyle = 'rgba(0, 240, 255, 0.4)';
+            ctx.lineWidth = 1;
+            ctx.setLineDash([2, 2]);
+            ctx.beginPath();
+            ctx.moveTo(box.x, box.y > V_HEIGHT * 0.4 ? y : y + h);
+            ctx.lineTo(box.x, box.y > V_HEIGHT * 0.4 ? y - 15 : y + h + 15);
+            ctx.stroke();
+
+            ctx.restore();
+        });
+    }
+}
+
+// Create Instance of Plant System
+const plant = new PlantSystem();
+
+// -------------------------------------------------------------
+// MAIN ANIMATION LOOP
+// Updates timecodes, frame counters, FPS, and re-renders canvas
+// -------------------------------------------------------------
+
+let lastTime = performance.now();
+
+function animate(currentTime) {
+    frameCount++;
+    
+    // Elapsed time calculation
+    const elapsedSec = (Date.now() - startTime) / 1000;
+    
+    // FPS calculation (target 22 - 25 fps feel)
+    const delta = currentTime - lastTime;
+    lastTime = currentTime;
+    
+    if (Date.now() - lastFpsUpdate > 400) {
+        // Clamp UI display FPS around 22.5 - 24.8 simulation range
+        const simFps = (22.5 + Math.sin(elapsedSec * 2) * 1.8 + Math.random() * 0.4).toFixed(1);
+        fpsCounterElem.innerText = simFps;
+        lastFpsUpdate = Date.now();
+    }
+
+    // Frame Counter Update (Padded 6 digits)
+    frameCounterElem.innerText = String(frameCount).padStart(6, '0');
+
+    // Continuous Timecode Format (HH:MM:SS:FF)
+    const hrs = String(Math.floor(elapsedSec / 3600)).padStart(2, '0');
+    const mins = String(Math.floor((elapsedSec % 3600) / 60)).padStart(2, '0');
+    const secs = String(Math.floor(elapsedSec % 60)).padStart(2, '0');
+    const frames = String(frameCount % 24).padStart(2, '0');
+    timeCodeElem.innerText = `${hrs}:${mins}:${secs}:${frames}`;
+
+    // Clear Canvas
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
+
+    // Update & Render Plant System Data Visualizer
+    plant.update(elapsedSec);
+    plant.draw(ctx, elapsedSec);
+
+    // Request next animation frame
+    requestAnimationFrame(animate);
+}
+
+// Start Animation Loop
+requestAnimationFrame(animate);
+
+</script>
+</body>
+</html>
