@@ -1,48 +1,345 @@
+/* ============================================================
+   RETRO-FUTURISTIC "SIMULATION PLANT" THEME FOR NTOU 3D MAP
+   ============================================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=IBM+Plex+Mono:ital,wght@0,300;0,400;0,600;1,400&display=swap');
+
+:root {
+    --bg-color: #000000;
+    --grid-dot-color: #0a2a2a;
+    --cyan-glow: #00f0ff;
+    --magenta-glow: #c000ff;
+    --lime-glow: #00ff9d;
+    --blue-box-bg: rgba(2, 16, 38, 0.88);
+    --blue-box-border: #0088cc;
+    --text-dim: #0088aa;
+    --text-bright: #e0ffff;
+    --rec-red: #ff2a2a;
+    --font-main: 'Share Tech Mono', 'IBM Plex Mono', 'Courier New', monospace;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
 html,
-body,
-button,
-input,
-textarea,
-.report-window-icon {
+body {
+    width: 100%;
+    height: 100%;
+    background-color: var(--bg-color);
+    font-family: var(--font-main);
+    color: var(--text-bright);
+    overflow: hidden;
     touch-action: manipulation;
 }
 
-.search-container {
+/* Map Container */
+#map {
     position: absolute;
-    left: 10px;
-    z-index: 10;
-    /* Increased z-index to appear above map elements */
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+    background: #000;
+}
+
+/* CRT Overlay & Scanlines */
+.crt-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: 99;
+    background:
+        linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%),
+        linear-gradient(90deg, rgba(255, 0, 0, 0.02), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.02));
+    background-size: 100% 3px, 6px 100%;
+}
+
+.crt-vignette {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: 100;
+    box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.85);
+}
+
+.crt-grid-dots {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: 2;
+    background-image: radial-gradient(var(--grid-dot-color) 1.2px, transparent 1.2px);
+    background-size: 24px 24px;
+    opacity: 0.7;
+}
+
+/* Corner Decorative Frames */
+.corner-decor {
+    position: fixed;
+    width: 16px;
+    height: 16px;
+    border: 2px solid var(--text-dim);
+    pointer-events: none;
+    z-index: 90;
+}
+
+.top-left-decor {
+    top: 8px;
+    left: 8px;
+    border-right: none;
+    border-bottom: none;
+}
+
+.top-right-decor {
+    top: 8px;
+    right: 8px;
+    border-left: none;
+    border-bottom: none;
+}
+
+.bottom-left-decor {
+    bottom: 8px;
+    left: 8px;
+    border-right: none;
+    border-top: none;
+}
+
+.bottom-right-decor {
+    bottom: 8px;
+    right: 8px;
+    border-left: none;
+    border-top: none;
+}
+
+/* Top Status Bar */
+.top-status-bar {
+    position: fixed;
+    top: 12px;
+    left: 16px;
+    z-index: 120;
     display: flex;
-    background: #ffffff;
-    /* Solid background instead of glassmorphism */
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
-    /* Distinct shadow like Google Maps */
+    align-items: center;
+    gap: 16px;
+    font-size: 12px;
+    letter-spacing: 1px;
+    color: var(--text-dim);
+    background: rgba(2, 16, 38, 0.9);
+    padding: 6px 14px;
+    border: 1px solid rgba(0, 240, 255, 0.3);
+    border-left: 3px solid var(--cyan-glow);
+    backdrop-filter: blur(6px);
+    box-shadow: 0 0 15px rgba(0, 240, 255, 0.15);
+}
+
+.rec-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--rec-red);
+    font-weight: bold;
+}
+
+.rec-dot {
+    width: 8px;
+    height: 8px;
+    background-color: var(--rec-red);
+    border-radius: 50%;
+    box-shadow: 0 0 8px var(--rec-red);
+    animation: pulse-rec 1.2s infinite ease-in-out;
+}
+
+@keyframes pulse-rec {
+
+    0%,
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+
+    50% {
+        opacity: 0.3;
+        transform: scale(0.85);
+    }
+}
+
+.stat-item {
+    display: flex;
+    gap: 6px;
+}
+
+.stat-label {
+    color: #006688;
+}
+
+.stat-val {
+    color: var(--cyan-glow);
+    font-weight: 600;
+}
+
+/* Bottom Left UI Banner */
+.bottom-left-header {
+    position: fixed;
+    bottom: 16px;
+    left: 16px;
+    z-index: 120;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    background: rgba(2, 16, 38, 0.9);
+    padding: 8px 14px;
+    border-left: 3px solid var(--lime-glow);
+    border-top: 1px solid rgba(0, 255, 157, 0.3);
+    backdrop-filter: blur(6px);
+    box-shadow: 0 0 15px rgba(0, 255, 157, 0.1);
+    pointer-events: none;
+}
+
+.sys-title {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: #ffffff;
+    text-shadow: 0 0 8px rgba(0, 240, 255, 0.6);
+}
+
+.sys-subtitle {
+    font-size: 10px;
+    letter-spacing: 1.2px;
+    color: var(--lime-glow);
+    display: flex;
+    gap: 10px;
+}
+
+/* Right Side Scale */
+.right-scale-container {
+    position: fixed;
+    top: 60px;
+    right: 12px;
+    bottom: 60px;
+    width: 44px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: flex-end;
+    font-size: 9px;
+    color: #006688;
+    pointer-events: none;
+    z-index: 110;
+}
+
+.scale-mark {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    height: 8px;
+}
+
+.scale-mark::after {
+    content: '';
+    width: 6px;
+    height: 1px;
+    background-color: #005577;
+}
+
+.scale-mark.major::after {
+    width: 12px;
+    background-color: var(--cyan-glow);
+    box-shadow: 0 0 4px var(--cyan-glow);
+}
+
+.scale-mark.major {
+    color: var(--cyan-glow);
+    font-weight: bold;
+}
+
+/* Language Toggle Button */
+#lang-toggle {
+    position: fixed;
+    bottom: 18px;
+    left: 340px;
+    z-index: 130;
+    padding: 6px 14px;
+    background: rgba(2, 16, 38, 0.9);
+    color: var(--cyan-glow);
+    border: 1px solid var(--cyan-glow);
+    border-radius: 4px;
+    font-family: var(--font-main);
+    font-size: 12px;
+    font-weight: bold;
+    cursor: pointer;
+    box-shadow: 0 0 10px rgba(0, 240, 255, 0.2);
+    transition: all 0.2s ease;
+    backdrop-filter: blur(4px);
+}
+
+#lang-toggle:hover {
+    background: var(--cyan-glow);
+    color: #000;
+    box-shadow: 0 0 15px var(--cyan-glow);
+}
+
+/* Search Containers (Floating Data Boxes) */
+.search-container {
+    position: fixed;
+    left: 16px;
+    z-index: 120;
+    display: flex;
+    background: var(--blue-box-bg);
+    border: 1px solid var(--blue-box-border);
+    box-shadow: 0 0 18px rgba(0, 240, 255, 0.2), inset 0 0 10px rgba(0, 136, 204, 0.2);
     width: 400px;
     box-sizing: border-box;
     align-items: center;
-    padding-right: 5px;
-    border-radius: 8px;
-    /* Smooth rounded corners */
-    touch-action: manipulation;
+    padding-right: 6px;
+    border-radius: 4px;
+    backdrop-filter: blur(6px);
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.search-container::before {
+    content: '►';
+    font-size: 10px;
+    color: var(--cyan-glow);
+    padding-left: 10px;
+}
+
+.search-container:focus-within {
+    border-color: var(--cyan-glow);
+    box-shadow: 0 0 25px rgba(0, 240, 255, 0.4);
+}
+
+.inputbar {
+    top: 52px;
+    z-index: 150;
+}
+
+.inputbar2 {
+    top: 96px;
+    z-index: 140;
 }
 
 .search-container input {
     border: none;
     background: transparent;
-    padding: 8px;
+    padding: 10px 8px;
     width: 100%;
     outline: none;
-    border-radius: 5px;
-    /* Hide default clear button in various browsers */
-    -webkit-appearance: none;
-    appearance: none;
-}
-
-.search-container input::-webkit-search-cancel-button,
-.search-container input::-webkit-search-decoration,
-.search-container input::-webkit-search-results-button,
-.search-container input::-webkit-search-results-decoration {
-    display: none;
+    font-family: var(--font-main);
+    font-size: 13px;
+    color: var(--text-bright);
+    caret-color: var(--cyan-glow);
 }
 
 .search-container button {
@@ -51,67 +348,52 @@ textarea,
     cursor: pointer;
     display: flex;
     align-items: center;
-    padding: 0 5px;
+    padding: 4px 6px;
+    opacity: 0.8;
+    transition: opacity 0.2s, transform 0.2s;
+}
+
+.search-container button:hover {
+    opacity: 1;
+    transform: scale(1.1);
 }
 
 .search-container button img {
-    width: 20px;
-    height: 20px;
+    width: 18px;
+    height: 18px;
+    filter: invert(70%) sepia(90%) saturate(1000%) hue-rotate(140deg);
 }
 
-.clear-btn img {
-    opacity: 0.4;
-    transition: opacity 0.2s;
-}
-
-.clear-btn:hover img {
-    opacity: 0.8;
-}
-
-.inputbar {
-    top: 10px;
-    z-index: 11;
-    /* Ensure top dropdown overlaps the destination box */
-}
-
-.inputbar2 {
-    top: 50px;
-    z-index: 10;
+.locate-btn img {
+    filter: invert(75%) sepia(80%) saturate(800%) hue-rotate(80deg) !important;
 }
 
 /* Smooth Chyron Placeholder */
 .placeholder-wrapper {
     position: absolute;
-    left: 8px;
-    /* Matches input padding */
+    left: 28px;
     top: 0;
     bottom: 0;
-    width: calc(100% - 70px);
-    /* Leaves space for the buttons on the right */
+    width: calc(100% - 85px);
     overflow: hidden;
     pointer-events: none;
-    /* Let clicks pass through to the input */
     display: flex;
     align-items: center;
-    color: #757575;
-    /* Standard placeholder gray */
-    font-size: 14px;
-    font-family: inherit;
+    color: #007799;
+    font-size: 13px;
+    font-family: var(--font-main);
     transition: opacity 0.2s, visibility 0.2s;
-    background-color: transparent;
 }
 
 .marquee-content {
     display: flex;
     white-space: nowrap;
-    animation: smooth-marquee 6s linear infinite;
+    animation: smooth-marquee 7s linear infinite;
     will-change: transform;
-    /* Hardware acceleration */
 }
 
 .marquee-content span {
-    padding-right: 30px;
-    /* Space between the loops */
+    padding-right: 35px;
 }
 
 @keyframes smooth-marquee {
@@ -124,31 +406,32 @@ textarea,
     }
 }
 
-/* Suggestion Dropdown Google Maps Style */
+/* Suggestions Dropdown (Sci-fi Tech List) */
 .suggestions-dropdown {
     position: absolute;
-    top: 100%;
+    top: calc(100% + 4px);
     left: 0;
     right: 0;
-    background: #ffffff;
-    border-radius: 0 0 8px 8px;
-    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.15);
-    margin-top: 1px;
+    background: rgba(2, 16, 38, 0.95);
+    border: 1px solid var(--cyan-glow);
+    border-radius: 4px;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.8), 0 0 15px rgba(0, 240, 255, 0.3);
     max-height: 250px;
     overflow-y: auto;
-    z-index: 100;
+    z-index: 200;
     display: none;
     flex-direction: column;
-    border-top: 1px solid #ebebeb;
+    backdrop-filter: blur(8px);
 }
 
 .suggestion-item {
     display: flex;
     align-items: center;
-    padding: 10px 15px;
+    padding: 10px 14px;
     cursor: pointer;
-    background: #fff;
-    border-bottom: 1px solid #f2f2f2;
+    background: transparent;
+    border-bottom: 1px solid rgba(0, 136, 204, 0.25);
+    transition: background 0.15s;
 }
 
 .suggestion-item:last-child {
@@ -157,14 +440,14 @@ textarea,
 
 .suggestion-item:hover,
 .suggestion-item.selected {
-    background-color: #f8f9fa;
+    background: rgba(0, 240, 255, 0.15);
 }
 
 .suggestion-icon {
-    width: 18px;
-    height: 18px;
-    margin-right: 15px;
-    opacity: 0.55;
+    width: 16px;
+    height: 16px;
+    margin-right: 12px;
+    filter: invert(70%) sepia(90%) saturate(1000%) hue-rotate(140deg);
 }
 
 .suggestion-text {
@@ -175,25 +458,36 @@ textarea,
 }
 
 .suggestion-main-text {
-    font-size: 14px;
-    color: #202124;
-    font-family: "Segoe UI", Roboto, Arial, sans-serif;
-    font-weight: 400;
+    font-size: 13px;
+    color: #ffffff;
+    font-family: var(--font-main);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
 .suggestion-sub-text {
-    font-size: 12px;
-    color: #70757a;
+    font-size: 11px;
+    color: var(--lime-glow);
     margin-top: 2px;
-    font-family: Roboto, Arial, sans-serif;
+    font-family: var(--font-main);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
+<<<<<<< HEAD
+/* MapLibre Popup Styling (Retro Futuristic Window) */
+.maplibregl-popup-content {
+    background: rgba(2, 16, 38, 0.92) !important;
+    border: 1px solid var(--cyan-glow) !important;
+    border-radius: 4px !important;
+    color: var(--text-bright) !important;
+    font-family: var(--font-main) !important;
+    box-shadow: 0 0 20px rgba(0, 240, 255, 0.4), inset 0 0 10px rgba(0, 136, 204, 0.3) !important;
+    padding: 14px 18px !important;
+    backdrop-filter: blur(8px);
+=======
 /* =============================================
    Translucent MapLibre Popups & Compact Route Badges
    ============================================= */
@@ -269,25 +563,63 @@ textarea,
     background: rgba(255, 255, 255, 0.6) !important;
     backdrop-filter: blur(4px);
     /* optional: looks premium with a glass/blur effect */
+>>>>>>> f83e11c863dcd3897eeab50a14cc206d2534acd6
 }
 
-/* Sync the popup tip (triangle arrow) background color and opacity */
+.maplibregl-popup-content strong {
+    color: var(--cyan-glow);
+    font-size: 14px;
+}
+
+.maplibregl-popup-content button {
+    background: rgba(0, 240, 255, 0.15);
+    border: 1px solid var(--cyan-glow);
+    color: #ffffff;
+    padding: 5px 10px;
+    margin-top: 8px;
+    font-family: var(--font-main);
+    font-size: 11px;
+    font-weight: bold;
+    cursor: pointer;
+    border-radius: 3px;
+    transition: all 0.2s ease;
+}
+
+.maplibregl-popup-content button:hover {
+    background: var(--cyan-glow);
+    color: #000;
+    box-shadow: 0 0 10px var(--cyan-glow);
+}
+
+.maplibregl-popup-close-button {
+    color: var(--cyan-glow) !important;
+    font-size: 16px !important;
+    padding: 4px 8px !important;
+}
+
+/* Sync popup tip triangles */
 .maplibregl-popup-anchor-top .maplibregl-popup-tip {
-    border-bottom-color: rgba(255, 255, 255, 0.6) !important;
+    border-bottom-color: rgba(2, 16, 38, 0.92) !important;
 }
 
 .maplibregl-popup-anchor-bottom .maplibregl-popup-tip {
-    border-top-color: rgba(255, 255, 255, 0.6) !important;
+    border-top-color: rgba(2, 16, 38, 0.92) !important;
 }
 
 .maplibregl-popup-anchor-left .maplibregl-popup-tip {
-    border-right-color: rgba(255, 255, 255, 0.6) !important;
+    border-right-color: rgba(2, 16, 38, 0.92) !important;
 }
 
 .maplibregl-popup-anchor-right .maplibregl-popup-tip {
-    border-left-color: rgba(255, 255, 255, 0.6) !important;
+    border-left-color: rgba(2, 16, 38, 0.92) !important;
 }
 
+<<<<<<< HEAD
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .top-status-bar {
+        font-size: 10px;
+=======
 .maplibregl-popup-anchor-top-left .maplibregl-popup-tip {
     border-bottom-color: rgba(255, 255, 255, 0.6) !important;
 }
@@ -323,7 +655,34 @@ textarea,
 
     .maplibregl-popup-content button {
         margin-top: 3px;
+>>>>>>> f83e11c863dcd3897eeab50a14cc206d2534acd6
         padding: 4px 8px;
+        gap: 10px;
+        max-width: calc(100vw - 32px);
+        overflow-x: auto;
+    }
+
+    .search-container {
+        width: calc(100vw - 32px);
+    }
+
+    .inputbar {
+        top: 48px;
+    }
+
+    .inputbar2 {
+        top: 92px;
+    }
+
+    #lang-toggle {
+        left: auto;
+        right: 16px;
+        bottom: 16px;
+    }
+
+    .bottom-left-header {
+        bottom: 16px;
+        left: 16px;
     }
 }
 
